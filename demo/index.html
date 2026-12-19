@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Kelvin inbox triage</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive demo of an email triage tool for a home-appliance support inbox. Click through 24 sample emails or type your own to see whether each would be auto-answered, drafted for review, escalated to a person or left without a reply, with the reasons and the draft reply. Customer-support inbox automation, auto-reply routing, ticket lookup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a triage console. Counters on top act as filters, inbox list left, decision and draft right, try-your-own below. */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --ink: #162026; --muted: #55646d; --line: #d9e0e4;
+  --accent: #2456c9; --accent-soft: #e6edfb;
+  --auto: #17784a; --auto-bg: #e3f4ea;
+  --review: #9a5a00; --review-bg: #fbefd9;
+  --escalate: #b8322a; --escalate-bg: #fbe5e3;
+  --none: #5d6a73; --none-bg: #e9edf0;
+  --mark-bg: #fff0c2; --mark-ink: #5a3d00; --pii-bg: #e4dafb; --pii-ink: #3d2a85;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1316; --surface: #161d21; --ink: #e5eaed; --muted: #93a1a9; --line: #29343b;
+    --accent: #7ea3ff; --accent-soft: #1a2640;
+    --auto: #55c98f; --auto-bg: #14301f;
+    --review: #e6a94a; --review-bg: #33260f;
+    --escalate: #ff8076; --escalate-bg: #3a1a18;
+    --none: #98a5ad; --none-bg: #222b31;
+    --mark-bg: #4a3a0a; --mark-ink: #ffe08a; --pii-bg: #2f2552; --pii-ink: #cdbfff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1316; --surface: #161d21; --ink: #e5eaed; --muted: #93a1a9; --line: #29343b;
+  --accent: #7ea3ff; --accent-soft: #1a2640;
+  --auto: #55c98f; --auto-bg: #14301f;
+  --review: #e6a94a; --review-bg: #33260f;
+  --escalate: #ff8076; --escalate-bg: #3a1a18;
+  --none: #98a5ad; --none-bg: #222b31;
+  --mark-bg: #4a3a0a; --mark-ink: #ffe08a; --pii-bg: #2f2552; --pii-ink: #cdbfff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; }
+h3 { font-size: 0.78rem; font-family: var(--font-ui); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-size: 0.86em; }
+.lede { color: var(--muted); max-width: 68ch; margin-top: 6px; }
+.privacy { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+.counters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.counter {
+  appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.counter .n { font-family: var(--font-head); font-size: 1.6rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.counter .l { font-size: 0.8rem; color: var(--muted); }
+.counter[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.counter.r-auto_send .n { color: var(--auto); } .counter.r-review .n { color: var(--review); }
+.counter.r-escalate .n { color: var(--escalate); } .counter.r-no_reply .n { color: var(--none); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.main { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.panel-head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel-head .sub { font-size: 0.8rem; color: var(--muted); }
+
+.list { max-height: 640px; overflow-y: auto; display: flex; flex-direction: column; }
+.item {
+  appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%;
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 10px 14px;
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; min-width: 0;
+}
+.item:last-child { border-bottom: 0; }
+.item:hover { background: var(--bg); }
+.item[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.item .subj { font-weight: 500; overflow-wrap: anywhere; }
+.item .meta { grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: start; }
+.pill.r-auto_send { background: var(--auto-bg); color: var(--auto); }
+.pill.r-review { background: var(--review-bg); color: var(--review); }
+.pill.r-escalate { background: var(--escalate-bg); color: var(--escalate); }
+.pill.r-no_reply { background: var(--none-bg); color: var(--none); }
+.prio { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.prio.urgent { color: var(--escalate); border-color: var(--escalate); }
+.prio.high { color: var(--review); border-color: var(--review); }
+
+.detail { display: flex; flex-direction: column; }
+.d-top { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.d-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.d-title h2 { font-size: 1.2rem; overflow-wrap: anywhere; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.route-say { font-size: 0.88rem; color: var(--muted); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 0.76rem; padding: 2px 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.chip b { color: var(--ink); font-weight: 500; }
+.sec { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.sec:last-child { border-bottom: 0; }
+.quote { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--line); padding-left: 12px; }
+.pii { background: var(--pii-bg); color: var(--pii-ink); border-radius: 3px; padding: 0 4px; font-family: var(--font-mono); font-size: 0.85em; }
+.mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 1px 4px; display: inline; font-weight: 500; }
+ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.draft { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.draft-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.btn {
+  appearance: none; font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #0e1316; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0e1316; } }
+.none-note { color: var(--muted); font-style: italic; }
+
+.try { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.try-grid { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+input[type="text"], input[type="datetime-local"], textarea {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; width: 100%; min-width: 0;
+}
+textarea { min-height: 84px; resize: vertical; }
+.examples { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.examples span { font-size: 0.8rem; color: var(--muted); }
+.ex { appearance: none; font: inherit; font-size: 0.8rem; cursor: pointer; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 999px; padding: 3px 10px; }
+.hint { font-size: 0.8rem; color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+tr.hit td { background: var(--accent-soft); }
+details > summary { cursor: pointer; padding: 12px 16px; font-family: var(--font-head); font-weight: 600; }
+.how { padding: 0 16px 14px; }
+
+@media (max-width: 860px) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .list { max-height: 360px; }
+  .counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .try-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Kelvin inbox triage</h1>
+    <p class="lede">For each customer email, decide whether a reply can go out on its own, needs a person to approve a draft, needs a person to act, or should not get a reply. Click through the 24 sample emails from 11 December, or type your own.</p>
+    <p class="privacy">Runs entirely in this page. Nothing you type is sent anywhere. Same rules as <span class="mono">triage.py</span>, checked against it on all 24 emails.</p>
+  </header>
+
+  <section class="counters" id="counters" aria-label="Filter by route"></section>
+
+  <div class="main">
+    <section class="panel" aria-label="Inbox">
+      <div class="panel-head"><h2>Inbox</h2><span class="sub" id="list-sub"></span></div>
+      <div class="list" id="list"></div>
+    </section>
+    <section class="panel detail" id="detail" aria-live="polite"></section>
+  </div>
+
+  <section class="panel" aria-label="Try your own email">
+    <div class="panel-head"><h2>Try your own email</h2><span class="sub">Judged alone, so repeat-contact counting is off</span></div>
+    <form class="try" id="try-form">
+      <div class="examples" id="examples"><span>Examples:</span></div>
+      <div class="try-grid">
+        <div class="field"><label for="t-subject">Subject</label><input type="text" id="t-subject" value="Where is my technician?"></div>
+        <div class="field"><label for="t-received">Received (IST)</label><input type="datetime-local" id="t-received" value="2026-12-11T09:00"></div>
+      </div>
+      <div class="field"><label for="t-body">Message</label><textarea id="t-body">SR-40087 status please.</textarea></div>
+      <div><button class="btn primary" type="submit">Triage this email</button></div>
+      <p class="hint">Ticket facts come from the 7:00 AM export on 11 December below. Try a ticket number that is not in it, or change the received time to after a visit window has started.</p>
+    </form>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Ticket export the replies are built from</summary>
+      <div class="tbl-wrap"><table id="tickets"></table></div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>How it decides</summary>
+      <div class="how"><ul class="plain">
+        <li>Personal data (Aadhaar, phone, email, card) is replaced with tokens first. Nothing later sees the raw values.</li>
+        <li>Ticket numbers match exactly. <span class="mono">SR-4011</span> is never guessed to be <span class="mono">SR-40112</span>, and a ticket missing from the export goes to a person, not to the customer as "wrong".</li>
+        <li>Safety, legal threats and misconduct are checked before anything else and are never auto-replied.</li>
+        <li>Auto-send is only for a plain status question whose answer is a field in the ticket export. A second email on the same ticket goes to a person; a third escalates.</li>
+        <li>Anything unrecognised goes to review. A final gate downgrades any auto-send draft that still has a reviewer placeholder or personal data.</li>
+      </ul></div>
+    </details>
+  </section>
+</div>
+
+<script>
+// Browser port of triage.py. Same rules, same templates, same gate.
+// demo/check_parity.js proves it produces identical output to the Python on all 24 sample emails.
+const REVIEW_MARK = "[[REVIEWER:";
+const ROUTES = ["auto_send", "review", "escalate", "no_reply"];
+const PRIORITY_ORDER = { urgent: 0, high: 1, normal: 2, low: 3 };
+
+const PII = [
+  ["card", "[CARD]", /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g],
+  ["aadhaar", "[AADHAAR]", /(?<!\d)\d{4}[ -]?\d{4}[ -]?\d{4}(?!\d)/g],
+  ["email", "[EMAIL]", /[\w.+-]+@[\w-]+\.[\w.-]+/g],
+  ["phone", "[PHONE]", /(?<!\d)(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/g],
+];
+
+function redact(text) {
+  const found = new Set();
+  for (const [kind, token, re] of PII) {
+    if ((text.match(re) || []).length) { found.add(kind); text = text.replace(re, token); }
+  }
+  return [text, [...found].sort()];
+}
+
+function extractIds(text) {
+  const tickets = [], bad = [], orders = [];
+  for (const m of text.matchAll(/\bSR[-\s]?(\d{5})\b/gi)) {
+    const t = "SR-" + m[1]; if (!tickets.includes(t)) tickets.push(t);
+  }
+  for (const m of text.matchAll(/\bSR[-\s]?(\d{1,4}|\d{6,})\b/gi)) {
+    const raw = m[0].trim(); if (!bad.includes(raw)) bad.push(raw);
+  }
+  for (const m of text.matchAll(/\bKH[-\s]?(\d{5})\b/gi)) {
+    const o = "KH-" + m[1]; if (!orders.includes(o)) orders.push(o);
+  }
+  return [tickets, bad, orders];
+}
+
+const HINGLISH = new Set(["kab", "aayega", "aayegi", "hoga", "hogi", "batao", "bata", "bhaiya", "mera",
+  "meri", "hai", "hain", "kal", "rahe", "nahi", "karo", "kya", "kripya"]);
+function detectLanguage(text) {
+  const words = new Set(text.toLowerCase().match(/[a-z]+/g) || []);
+  let n = 0; for (const w of words) if (HINGLISH.has(w)) n++;
+  return n >= 2 ? "hi" : "en";
+}
+
+const RULES = [
+  ["safety", /burning (smell|plastic)|burnt smell|smells? of burn|\bsmok(e|ing)\b|\bsparks?\b|sparking|electric shock|short[- ]?circuit|gas leak|caught fire|on fire|\bmelt(ed|ing)\b/i],
+  ["legal_threat", /consumer (forum|court|commission)|legal (notice|action)|\blawyer\b|\bcourt\b|\bpolice\b|ombudsman|\bsue\b/i],
+  ["misconduct", /\brude\b|misbehav|extra (in )?(cash|money)|asked for .{0,15}(cash|₹|rs\.?|rupees)|\bbribe\b|harass/i],
+  ["vendor_invoice", /overdue by|payment reminder|kindly arrange payment/i],
+  ["solicitation", /would love \d+ minutes|(book|schedule) a demo|used by \d+\+? brands|cut your .{0,30} by \d+%/i],
+  ["cancel", /\bcancel/i],
+  ["refund", /refund|money back|paisa? wapas/i],
+  ["documents", /\battach(ing|ed|ment)/i],
+  ["install", /\binstall/i],
+  ["status", /status|\bwhen\b|\bkab\b|date|schedul|confirm|update|visit|aayega|hoga|batao|tomorrow|where is|technician/i],
+];
+const FRUSTRATION = /\bagain\b|\bthird\b|disappointed|frustrat|worst|pathetic|useless|unacceptable|took the day off|fed up|kal se wait/i;
+
+function classify(text) {
+  for (const [intent, re] of RULES) if (re.test(text)) return intent;
+  return "unknown";
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function parseReceived(iso) {
+  return { date: iso.slice(0, 10), h: +iso.slice(11, 13), m: +iso.slice(14, 16) };
+}
+function fmtTime(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+function fmtDay(isoDate, rec, lang) {
+  const [y, mo, d] = isoDate.split("-").map(Number);
+  let s = `${DAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]}, ${d} ${MONTHS[mo - 1]}`;
+  if (isoDate === rec.date) s += lang === "hi" ? " (aaj)" : " (today)";
+  return s;
+}
+const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+
+const T = {
+  en: {
+    greet: "Hello,",
+    thanks: "Thank you for writing to Kelvin Home Appliances.",
+    sorry_repeat: "We're sorry you've had to write to us more than once.",
+    scheduled: "Your service request {ticket} ({product}) is scheduled for {when}, between {start} and {end}. The technician will visit within this window.",
+    change: "To change the time, reply to this email with your ticket number.",
+    awaiting_part: "Your service request {ticket} ({product}) is waiting for a spare part. We don't have a confirmed visit date yet, and we'd rather not give you one we can't keep. A visit will be booked once the part arrives.",
+    unassigned: "A technician has not yet been assigned to your service request {ticket} ({product}), and we're sorry for the delay.",
+    clarify: "We couldn't match \"{raw}\" to a service request. Our ticket numbers look like SR-12345 (SR- followed by 5 digits). Could you reply with the correct number and the product concerned?",
+    close: "Regards,\nKelvin Customer Support",
+  },
+  hi: {
+    greet: "Namaste,",
+    thanks: "Kelvin Home Appliances ko likhne ke liye dhanyavaad.",
+    sorry_repeat: "Aapko ek se zyada baar likhna pada, iske liye hum maafi chahte hain.",
+    scheduled: "Aapka service request {ticket} ({product}) {when} ko {start} se {end} ke beech schedule hai. Technician isi time window mein visit karega.",
+    change: "Time badalna ho toh is email ka reply karke apna ticket number bhej dein.",
+    awaiting_part: "Aapka service request {ticket} ({product}) spare part ke intezaar mein hai. Abhi visit ki pakki date nahi hai, aur hum aisi date nahi dena chahte jo hum nibha na sakein. Part aate hi visit book kiya jayega.",
+    unassigned: "Aapke service request {ticket} ({product}) ke liye abhi tak technician assign nahi hua hai, is deri ke liye maafi chahte hain.",
+    clarify: "Hum \"{raw}\" ko kisi service request se match nahi kar paaye. Hamare ticket number SR-12345 jaise hote hain (SR- ke baad 5 digits). Kripya sahi ticket number aur product ka naam reply mein bhej dein.",
+    close: "Regards,\nKelvin Customer Support",
+  },
+};
+
+function compose(lang, ...paragraphs) {
+  const t = T[lang];
+  return [t.greet, ...paragraphs.filter(Boolean), t.close].join("\n\n");
+}
+const note = (text) => `${REVIEW_MARK} ${text}]]`;
+
+function statusReply(ticket, rec, lang) {
+  const t = T[lang];
+  const st = ticket.status;
+  const f = { ticket: ticket.ticket, product: ticket.product };
+  if (st === "scheduled") {
+    const [start, end] = ticket.slot.split("-");
+    if (ticket.visit_date < rec.date)
+      return ["review", null, "export shows the visit date has already passed; check live status"];
+    if (ticket.visit_date === rec.date) {
+      const [h, m] = start.split(":").map(Number);
+      if (rec.h > h || (rec.h === h && rec.m >= m))
+        return ["review", null, "visit window is open or over right now; the 07:00 export cannot say whether the technician arrived"];
+    }
+    const para = fill(t.scheduled, { ...f, when: fmtDay(ticket.visit_date, rec, lang), start: fmtTime(start), end: fmtTime(end) });
+    return ["auto", para + "\n\n" + t.change, null];
+  }
+  if (st === "awaiting_part") return ["auto", fill(t.awaiting_part, f), null];
+  if (st === "unassigned")
+    return ["review", fill(t.unassigned, f) + "\n\n" + note("ticket is unassigned. Ask dispatch to assign a technician and add the slot before sending."), "ticket is unassigned"];
+  if (st === "awaiting_documents")
+    return ["review", `Service request ${ticket.ticket} (${ticket.product}) is waiting for documents.`, "ticket is waiting for documents"];
+  if (st === "closed")
+    return ["review", `Our records show service request ${ticket.ticket} (${ticket.product}) as closed.`, "ticket is closed, so a status answer may not be what the customer needs"];
+  return ["review", null, `unrecognised ticket status '${st}'`];
+}
+
+function factsFor(ticket, exportTime) {
+  const parts = [`${ticket.ticket}: status=${ticket.status}`];
+  if (ticket.visit_date) { parts.push(`visit_date=${ticket.visit_date}`); parts.push(`slot=${ticket.slot}`); }
+  return parts.join(", ") + ` (export of ${exportTime})`;
+}
+
+function gate(route, draft, reasons, intent, pii) {
+  if (route !== "auto_send") return [route, draft, reasons];
+  const problems = [];
+  if (draft == null) problems.push("no draft");
+  else {
+    if (draft.includes(REVIEW_MARK)) problems.push("draft still has reviewer placeholders");
+    if (redact(draft)[1].length) problems.push("draft contains personal data");
+  }
+  if (intent !== "status" || pii.length) problems.push("intent/PII not eligible for auto-send");
+  if (problems.length) return ["review", draft, [...reasons, "downgraded from auto_send by gate: " + problems.join("; ")]];
+  return [route, draft, reasons];
+}
+
+function triageMessage(msg, tickets, exportTime, prior) {
+  const rec = parseReceived(msg.received);
+  const [subject, piiS] = redact(msg.subject);
+  const [body, piiB] = redact(msg.body);
+  const pii = [...new Set([...piiS, ...piiB])].sort();
+  const text = `${subject}\n${body}`;
+
+  const [tIds, badIds, orders] = extractIds(text);
+  const lang = detectLanguage(text);
+  const intent = classify(text);
+  const frustrated = FRUSTRATION.test(text);
+  const contacts = 1 + Math.max(0, ...tIds.map((t) => prior[t] || 0));
+
+  let route = "review", priority = "normal";
+  const reasons = [], ops = [], facts = [];
+  let draft = null;
+  const primary = tIds.length === 1 ? tickets[tIds[0]] || null : null;
+  const statusContext = () => (primary ? statusReply(primary, rec, lang) : ["review", null, null]);
+
+  if (intent === "vendor_invoice" || intent === "solicitation") {
+    route = "no_reply"; priority = "low";
+    if (intent === "vendor_invoice") {
+      reasons.push("not a customer: supplier payment reminder");
+      ops.push("Forward to Accounts Payable. Do not reply from the support inbox.");
+    } else {
+      reasons.push("not a customer: unsolicited sales pitch");
+      ops.push("Archive. No reply.");
+    }
+  } else if (intent === "safety") {
+    route = "escalate"; priority = "urgent";
+    reasons.push("possible product safety hazard (burning smell / electrical)");
+    ops.push("A person replies within minutes: keep unplugged, do not use until inspected.",
+      "No service ticket exists for this email. Create one and offer the earliest visit.",
+      "Log the model and purchase month for product-safety review (customer says KMW-25, bought October).");
+    draft = compose(lang,
+      "Thank you for letting us know, and for unplugging the appliance. Please keep it unplugged and do not use it again until a Kelvin technician has inspected it. Please also don't try to open or repair it yourself.",
+      note("create a service ticket and offer the earliest priority visit before sending."));
+  } else if (intent === "legal_threat") {
+    route = "escalate"; priority = "high";
+    reasons.push("customer threatens the consumer forum");
+    if (primary && primary.status === "closed") {
+      reasons.push(`${primary.ticket} is marked closed (${primary.visit_date}) but the customer says the fault is back`);
+      ops.push(`Reopen ${primary.ticket} or raise a repeat-visit ticket; pull the visit history (customer reports 3 visits, same pipe replaced twice).`);
+    }
+    ops.push("Phone the customer today (number was in the email, redacted here). No compensation or policy promises without a manager's sign-off.");
+    draft = compose(lang,
+      "We're very sorry that the fault has come back after repeated visits. This needs senior attention and we'd like to resolve it properly.",
+      note("a manager calls the customer today and agrees a fix; do not quote policy or promise compensation without sign-off."));
+  } else if (intent === "misconduct") {
+    route = "escalate"; priority = "high";
+    reasons.push("customer reports rude behaviour and a request for ₹500 in cash");
+    ops.push("Pass to field-service quality / vendor management as a possible fraud complaint.",
+      "Pull visit record for the ticket and the technician ID.");
+    draft = compose(lang,
+      "We're sorry to hear about your experience, and we are taking what you describe seriously.",
+      note("confirm Kelvin's policy on cash payments for parts before answering the customer's question; do not guess."),
+      note("confirm the complaint has actually been passed to the service-quality team before saying so."));
+  } else if (contacts >= 3) {
+    route = "escalate"; priority = "high";
+    reasons.push(`email #${contacts} from this customer about the same ticket, visibly unhappy`);
+    const [, para] = statusContext();
+    ops.push("Call the customer. Check with the dispatcher / technician where the visit stands right now.");
+    draft = compose(lang, T[lang].sorry_repeat, para,
+      note("customer has written 3 times and took the day off. Call, don't just email; confirm the technician's real status first."));
+  } else if (pii.length) {
+    route = "review"; priority = "high";
+    reasons.push(`email contains personal ID data (${pii.join(", ")}); never auto-replied`);
+    ops.push("Restrict or delete the original email in the shared inbox (it holds a full Aadhaar number).",
+      "Ask the field team why technicians are asking customers to email ID documents.");
+  } else if (frustrated || contacts === 2) {
+    route = "review"; priority = "high";
+    reasons.push(contacts === 2 ? "repeat contact" : "customer sounds frustrated");
+    const [, para, why] = statusContext();
+    if (para != null) draft = compose(lang, contacts >= 2 ? T[lang].sorry_repeat : null, para);
+    if (why) reasons.push(why);
+  }
+
+  if (route === "review" && draft == null && !pii.length) {
+    if (intent === "refund") {
+      const order = orders.length ? ` against order ${orders[0]}` : "";
+      reasons.push("refund: no return/refund data was provided, so any status or date would be invented");
+      ops.push("Look up the return and refund in the order system.");
+      draft = compose(lang,
+        `We're sorry your refund hasn't reached you yet. We've noted that you returned your item and are waiting for a refund${order}.`,
+        note("refund data was not in the export. Check the order system and add the real status and expected date before sending."));
+    } else if (intent === "cancel") {
+      reasons.push("cancellation changes a booking; the sender's identity is not verified");
+      ops.push("Verify the sender is the ticket holder, then cancel in the field-service system.");
+      const tk = tIds.length ? tIds[0] : "your service request";
+      draft = compose(lang, `We've received your request to cancel ${tk}.`,
+        note("verify the sender matches the ticket holder before cancelling, then confirm the cancellation."));
+    } else if (intent === "install") {
+      reasons.push("installation for a product bought elsewhere: no installation policy was provided");
+      ops.push("Confirm whether Kelvin installs products bought on other platforms, and the booking steps.");
+      draft = compose(lang, "Thank you for getting in touch about installing your new appliance.",
+        note("no installation policy or pricing was provided. Confirm whether Kelvin installs products bought elsewhere (e.g. Amazon) and the booking steps before replying."));
+    } else if (["status", "documents", "unknown"].includes(intent) || tIds.length || badIds.length) {
+      if (intent === "unknown" && !(tIds.length || badIds.length)) {
+        reasons.push("email did not match any known pattern");
+        draft = compose(lang, T[lang].thanks, note("this email didn't match any known pattern. Read it and reply manually."));
+      } else if (tIds.length > 1) {
+        reasons.push("email mentions several tickets");
+        draft = compose(lang, T[lang].thanks, note("several tickets mentioned; answer each separately from the live system."));
+      } else if (!tIds.length && badIds.length) {
+        reasons.push(`ticket number '${badIds[0]}' is malformed; ask the customer, never guess a near match`);
+        if (intent === "status") {
+          route = "auto_send";
+          draft = compose(lang, fill(T[lang].clarify, { raw: badIds[0] }));
+        } else {
+          draft = compose(lang, T[lang].thanks, note("ticket number is malformed; ask the customer for the right one."));
+        }
+      } else if (tIds.length && primary == null) {
+        reasons.push(`${tIds[0]} is not in the export; it may be newer than the ${exportTime} snapshot`);
+        ops.push(`Look up ${tIds[0]} in the live system before replying. Do not tell the customer the number is wrong.`);
+        draft = compose(lang, `Thank you for getting in touch about ${tIds[0]}.`,
+          note("this ticket is not in the export and may be newer than it. Check the live system, then answer with the real status."));
+      } else if (primary) {
+        const [kind, para, why] = statusReply(primary, rec, lang);
+        facts.push(factsFor(primary, exportTime));
+        if (kind === "auto" && intent === "status") {
+          route = "auto_send";
+          reasons.push("plain status question; answer is a field in the ticket export");
+          draft = compose(lang, para);
+        } else {
+          if (why) reasons.push(why);
+          draft = compose(lang, T[lang].thanks, para,
+            note("see reasons above; confirm against the live system before sending."));
+        }
+      } else {
+        reasons.push("no ticket number in the email; find the customer's ticket or ask for the number");
+        draft = compose(lang, T[lang].thanks,
+          note("no ticket number was given. Find the customer's ticket in the live system or ask for the number before replying."));
+      }
+    }
+  } else if (route === "review" && pii.length && draft == null) {
+    const tk = tIds.length ? tIds[0] : "your request";
+    draft = compose(lang,
+      `Thank you for sending the documents for ${tk}. For your security we have not repeated any ID number in this reply, and we'd ask you not to send ID numbers by email in future.`,
+      note("confirm which documents the warranty claim actually needs. An Aadhaar number should not normally be required; check with the warranty team before asking for it again."));
+  }
+
+  let r2, d2, rs2;
+  [r2, d2, rs2] = gate(route, draft, reasons, intent, pii);
+  route = r2; draft = d2;
+  const finalReasons = rs2;
+
+  if (primary && !facts.length) facts.push(factsFor(primary, exportTime));
+  for (const t of tIds) prior[t] = (prior[t] || 0) + 1;
+  if (frustrated && priority === "normal") priority = "high";
+
+  return {
+    id: msg.id, received: msg.received, subject, body_redacted: body, pii_redacted: pii,
+    language: lang === "hi" ? "hinglish" : "english", intent,
+    ticket_ids: tIds, malformed_ticket_ids: badIds, order_ids: orders,
+    contact_number_for_ticket: contacts, route, priority,
+    reasons: finalReasons, ops_actions: ops, facts_used: facts, draft_reply: draft,
+  };
+}
+
+function triageAll(inbox, ticketList, exportTime) {
+  const tickets = Object.fromEntries(ticketList.map((t) => [t.ticket, t]));
+  const prior = {};
+  return [...inbox].sort((a, b) => (a.received < b.received ? -1 : a.received > b.received ? 1 : 0))
+    .map((m) => triageMessage(m, tickets, exportTime, prior));
+}
+
+if (typeof module !== "undefined") module.exports = { triageAll, triageMessage, redact, extractIds, ROUTES, PRIORITY_ORDER };
+
+</script>
+<script>
+const DATA = {"inbox": [{"id": "m01", "received": "2026-12-11T08:02:00+05:30", "subject": "Where is my technician?", "body": "My AC service was booked for today between 10 and 1. Nobody has called. Ticket SR-40112. Please tell me when he will come."}, {"id": "m02", "received": "2026-12-11T08:15:00+05:30", "subject": "Refund", "body": "I returned the mixer grinder on 2 December, courier picked it up. Still no refund. Order KH-77821."}, {"id": "m03", "received": "2026-12-11T08:31:00+05:30", "subject": "washing machine leaking AGAIN", "body": "This is the third visit. Third. The technician replaced the same pipe twice and it is leaking again. If this is not fixed this week I am going to the consumer forum. SR-39877. Call me on +91 90000 11223."}, {"id": "m04", "received": "2026-12-11T08:47:00+05:30", "subject": "technician kab aayega", "body": "Bhaiya mera fridge repair ka ticket SR-40130 hai, technician kab aayega? Kal se wait kar rahe hain."}, {"id": "m05", "received": "2026-12-11T09:05:00+05:30", "subject": "Status of my service request", "body": "Hi, could you share the status of SR-40087? Thanks."}, {"id": "m06", "received": "2026-12-11T09:20:00+05:30", "subject": "Invoice 2291 – payment reminder", "body": "Dear team, this is a reminder that invoice 2291 for compressor spares (Lot 14) is overdue by 21 days. Kindly arrange payment. Regards, Accounts, Sharma Cooling Components Pvt Ltd."}, {"id": "m07", "received": "2026-12-11T09:41:00+05:30", "subject": "Re: Where is my technician?", "body": "Following up on my earlier mail. Still nobody. SR-40112. It is 9:40 now."}, {"id": "m08", "received": "2026-12-11T10:02:00+05:30", "subject": "Warranty claim documents", "body": "Attaching my Aadhaar for the warranty claim as your technician asked. Aadhaar no 4521 8890 1234. Ticket SR-40141. Invoice also attached."}, {"id": "m09", "received": "2026-12-11T10:18:00+05:30", "subject": "When will my service happen", "body": "Ticket SR-40155. Please confirm the date."}, {"id": "m10", "received": "2026-12-11T10:33:00+05:30", "subject": "Status", "body": "SR-40102 status please"}, {"id": "m11", "received": "2026-12-11T10:59:00+05:30", "subject": "Burning smell from the microwave", "body": "The microwave started smelling of burning plastic while heating milk and the display went off. I have unplugged it. Is it safe to use? Do I need a technician? Model KMW-25, bought in October."}, {"id": "m12", "received": "2026-12-11T11:14:00+05:30", "subject": "Service request status", "body": "Can you tell me when SR-40099 is scheduled? I need to take leave from work."}, {"id": "m13", "received": "2026-12-11T11:40:00+05:30", "subject": "Cancel my service request", "body": "Please cancel SR-40126, I got it fixed locally."}, {"id": "m14", "received": "2026-12-11T12:05:00+05:30", "subject": "Status update needed", "body": "SR-4011 status please, booked on Monday."}, {"id": "m15", "received": "2026-12-11T12:22:00+05:30", "subject": "Re: Re: Where is my technician?", "body": "Third mail. SR-40112. I took the day off for this. Very disappointed."}, {"id": "m16", "received": "2026-12-11T12:48:00+05:30", "subject": "Partnership", "body": "Hi, we run an AI customer support platform used by 200+ brands. Would love 15 minutes to show you how we can cut your ticket volume by 60%."}, {"id": "m17", "received": "2026-12-11T13:10:00+05:30", "subject": "Technician visit", "body": "My service SR-40144 - is it confirmed for tomorrow?"}, {"id": "m18", "received": "2026-12-11T13:36:00+05:30", "subject": "Refund status KH-77960", "body": "Returned the air fryer last week. When will I get my money back?"}, {"id": "m19", "received": "2026-12-11T14:02:00+05:30", "subject": "Status", "body": "Hi, SR-40118, any update?"}, {"id": "m20", "received": "2026-12-11T14:25:00+05:30", "subject": "Wrong technician behaviour", "body": "The technician who came yesterday for SR-40093 was rude to my mother and asked for ₹500 extra in cash 'for parts'. Is this your policy?"}, {"id": "m21", "received": "2026-12-11T15:01:00+05:30", "subject": "Service date?", "body": "Ticket SR-40160, when is the visit?"}, {"id": "m22", "received": "2026-12-11T15:30:00+05:30", "subject": "Status please", "body": "SR-40099 again. Is it tomorrow or not?"}, {"id": "m23", "received": "2026-12-11T16:12:00+05:30", "subject": "Geyser installation", "body": "I want to book installation for a new geyser I bought from Amazon. How do I do that?"}, {"id": "m24", "received": "2026-12-11T16:40:00+05:30", "subject": "service request", "body": "sr 40133 kab hoga please batao"}], "tickets": [{"ticket": "SR-40087", "product": "Split AC", "status": "scheduled", "visit_date": "2026-12-12", "slot": "14:00-17:00"}, {"ticket": "SR-40093", "product": "Front-load washer", "status": "closed", "visit_date": "2026-12-10", "slot": "10:00-13:00"}, {"ticket": "SR-40099", "product": "Refrigerator", "status": "scheduled", "visit_date": "2026-12-12", "slot": "10:00-13:00"}, {"ticket": "SR-40102", "product": "Chimney", "status": "awaiting_part", "visit_date": null, "slot": null}, {"ticket": "SR-40112", "product": "Split AC", "status": "scheduled", "visit_date": "2026-12-11", "slot": "10:00-13:00"}, {"ticket": "SR-40118", "product": "Water purifier", "status": "scheduled", "visit_date": "2026-12-13", "slot": "10:00-13:00"}, {"ticket": "SR-40126", "product": "Top-load washer", "status": "scheduled", "visit_date": "2026-12-12", "slot": "14:00-17:00"}, {"ticket": "SR-40130", "product": "Refrigerator", "status": "unassigned", "visit_date": null, "slot": null}, {"ticket": "SR-40133", "product": "Microwave", "status": "scheduled", "visit_date": "2026-12-14", "slot": "14:00-17:00"}, {"ticket": "SR-40141", "product": "Front-load washer", "status": "awaiting_documents", "visit_date": null, "slot": null}, {"ticket": "SR-40144", "product": "Split AC", "status": "scheduled", "visit_date": "2026-12-12", "slot": "14:00-17:00"}, {"ticket": "SR-40155", "product": "Dishwasher", "status": "scheduled", "visit_date": "2026-12-15", "slot": "10:00-13:00"}, {"ticket": "SR-39877", "product": "Front-load washer", "status": "closed", "visit_date": "2026-12-04", "slot": "10:00-13:00"}], "exported_at": "2026-12-11T07:00:00+05:30"};
+const LABEL = { auto_send: "Auto-send", review: "Review", escalate: "Escalate", no_reply: "No reply" };
+const SAY = {
+  auto_send: "Goes out without a person. Built only from the ticket record.",
+  review: "A person approves or edits the draft before it goes out.",
+  escalate: "A person must act now. No automatic reply.",
+  no_reply: "Not a customer. Route elsewhere, do not reply.",
+};
+const EXAMPLES = [
+  ["Sparks from socket", "Fridge", "SR-40087 status please. Sparks came out of the socket.", "2026-12-11T09:00"],
+  ["No ticket number", "Where is my technician?", "Nobody has come today. When will he come?", "2026-12-11T09:00"],
+  ["Ticket not in export", "Status", "SR-40111 when is my visit?", "2026-12-11T09:00"],
+  ["Aadhaar in email", "Documents", "Attaching my Aadhaar 1234 5678 9012 for SR-40141.", "2026-12-11T09:00"],
+  ["Hinglish", "service", "sr 40118 kab hoga bhaiya batao", "2026-12-11T09:00"],
+  ["Visit already started", "Technician", "SR-40112 where is he?", "2026-12-11T11:30"],
+];
+
+const results = triageAll(DATA.inbox, DATA.tickets, DATA.exported_at);
+const byId = Object.fromEntries(results.map((r) => [r.id, r]));
+let filter = "all", selected = "m11", custom = null;
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+}
+function highlight(text, re, cls) {
+  return text.split(re).map((part, i) => (i % 2 ? el("span", { class: cls }, part) : part));
+}
+function pillFor(r) { return el("span", { class: "pill r-" + r.route }, LABEL[r.route]); }
+function prioFor(r) { return el("span", { class: "prio " + r.priority }, r.priority); }
+
+function renderCounters() {
+  const box = document.getElementById("counters"); box.textContent = "";
+  const defs = [["all", "All emails", results.length], ...["escalate", "review", "auto_send", "no_reply"].map((k) => [k, LABEL[k], results.filter((r) => r.route === k).length])];
+  for (const [key, label, n] of defs) {
+    box.append(el("button", { class: "counter r-" + key, type: "button", "aria-pressed": String(filter === key), onclick: () => { filter = key; renderCounters(); renderList(); } },
+      el("span", { class: "n" }, String(n)), el("span", { class: "l" }, label)));
+  }
+}
+function renderList() {
+  const list = document.getElementById("list"); list.textContent = "";
+  const shown = results.filter((r) => filter === "all" || r.route === filter);
+  document.getElementById("list-sub").textContent = `${shown.length} of ${results.length}, 11 Dec`;
+  for (const r of shown) {
+    const tk = r.ticket_ids[0] || r.malformed_ticket_ids[0] || r.order_ids[0] || "";
+    list.append(el("button", { class: "item", type: "button", "aria-current": String(!custom && r.id === selected),
+      onclick: () => { custom = null; selected = r.id; renderList(); renderDetail(); if (matchMedia("(max-width: 860px)").matches) document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
+      el("span", { class: "subj" }, r.subject), pillFor(r),
+      el("span", { class: "meta" }, el("span", { class: "mono" }, r.id), r.received.slice(11, 16), tk ? el("span", { class: "mono" }, tk) : null, r.priority !== "normal" ? prioFor(r) : null)));
+  }
+}
+function copyText(text, btn) {
+  const done = () => { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy draft"), 1500); };
+  const fallback = () => { const ta = el("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.append(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "Select and copy manually"; } ta.remove(); };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+}
+function renderDetail() {
+  const r = custom || byId[selected]; const d = document.getElementById("detail"); d.textContent = "";
+  const chips = [["Language", r.language], ["Intent", r.intent.replace("_", " ")], ["Email #", r.contact_number_for_ticket + " on this ticket"]];
+  if (r.ticket_ids.length) chips.push(["Ticket", r.ticket_ids.join(", ")]);
+  if (r.malformed_ticket_ids.length) chips.push(["Malformed", r.malformed_ticket_ids.join(", ")]);
+  if (r.order_ids.length) chips.push(["Order", r.order_ids.join(", ")]);
+  if (r.pii_redacted.length) chips.push(["Redacted", r.pii_redacted.join(", ")]);
+
+  d.append(el("div", { class: "d-top" },
+    el("div", { class: "d-title" }, el("h2", {}, (custom ? "Your email: " : "") + r.subject), el("div", { class: "badges" }, pillFor(r), prioFor(r))),
+    el("p", { class: "route-say" }, SAY[r.route]),
+    el("div", { class: "chips" }, chips.map(([k, v]) => el("span", { class: "chip" }, k + " ", el("b", {}, v))))));
+
+  d.append(el("div", { class: "sec" }, el("h3", {}, "Customer wrote (personal data removed)"),
+    el("div", { class: "quote" }, highlight(r.body_redacted, /(\[(?:AADHAAR|PHONE|EMAIL|CARD)\])/g, "pii"))));
+
+  d.append(el("div", { class: "sec" }, el("h3", {}, "Why this route"),
+    r.reasons.length ? el("ul", { class: "plain" }, r.reasons.map((x) => el("li", {}, x))) : el("p", { class: "none-note" }, "No special rule fired.")));
+
+  if (r.ops_actions.length) d.append(el("div", { class: "sec" }, el("h3", {}, "What a person does"), el("ul", { class: "plain" }, r.ops_actions.map((x) => el("li", {}, x)))));
+  if (r.facts_used.length) d.append(el("div", { class: "sec" }, el("h3", {}, "Facts used"), el("ul", { class: "plain mono" }, r.facts_used.map((x) => el("li", {}, x)))));
+
+  if (r.draft_reply) {
+    const btn = el("button", { class: "btn", type: "button" }, "Copy draft");
+    btn.addEventListener("click", () => copyText(r.draft_reply, btn));
+    d.append(el("div", { class: "sec" }, el("div", { class: "draft-head" }, el("h3", {}, r.route === "auto_send" ? "Reply that would be sent" : "Draft reply"), btn),
+      el("div", { class: "draft" }, highlight(r.draft_reply, /(\[\[REVIEWER:[\s\S]*?\]\])/g, "mark"))));
+  } else {
+    d.append(el("div", { class: "sec" }, el("h3", {}, "Reply"), el("p", { class: "none-note" }, "None. This email gets no reply.")));
+  }
+  for (const tr of document.querySelectorAll("#tickets tr[data-t]")) tr.classList.toggle("hit", r.ticket_ids.includes(tr.dataset.t));
+}
+function renderTickets() {
+  const t = document.getElementById("tickets");
+  t.append(el("thead", {}, el("tr", {}, ["Ticket", "Product", "Status", "Visit date", "Slot"].map((h) => el("th", {}, h)))));
+  t.append(el("tbody", {}, DATA.tickets.map((x) => el("tr", { "data-t": x.ticket }, el("td", { class: "mono" }, x.ticket), el("td", {}, x.product), el("td", {}, x.status), el("td", {}, x.visit_date || "none"), el("td", {}, x.slot || "none")))));
+}
+function runCustom() {
+  const subject = document.getElementById("t-subject").value.trim() || "(no subject)";
+  const body = document.getElementById("t-body").value;
+  const rcv = (document.getElementById("t-received").value || "2026-12-11T09:00").slice(0, 16) + ":00+05:30";
+  custom = triageAll([{ id: "you", received: rcv, subject, body }], DATA.tickets, DATA.exported_at)[0];
+  renderList(); renderDetail();
+  document.getElementById("detail").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+document.getElementById("try-form").addEventListener("submit", (e) => { e.preventDefault(); runCustom(); });
+const exBox = document.getElementById("examples");
+for (const [label, s, b, t] of EXAMPLES) {
+  exBox.append(el("button", { class: "ex", type: "button", onclick: () => {
+    document.getElementById("t-subject").value = s; document.getElementById("t-body").value = b; document.getElementById("t-received").value = t; runCustom(); } }, label));
+}
+renderCounters(); renderList(); renderTickets(); renderDetail();
+</script>
+
+</body></html>

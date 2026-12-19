@@ -1,0 +1,613 @@
+[
+  {
+    "id": "m01",
+    "received": "2026-12-11T08:02:00+05:30",
+    "subject": "Where is my technician?",
+    "body_redacted": "My AC service was booked for today between 10 and 1. Nobody has called. Ticket SR-40112. Please tell me when he will come.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40112"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40112: status=scheduled, visit_date=2026-12-11, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40112 (Split AC) is scheduled for Friday, 11 December (today), between 10:00 AM and 1:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m02",
+    "received": "2026-12-11T08:15:00+05:30",
+    "subject": "Refund",
+    "body_redacted": "I returned the mixer grinder on 2 December, courier picked it up. Still no refund. Order KH-77821.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "refund",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [],
+    "order_ids": [
+      "KH-77821"
+    ],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "normal",
+    "reasons": [
+      "refund: no return/refund data was provided, so any status or date would be invented"
+    ],
+    "ops_actions": [
+      "Look up the return and refund in the order system."
+    ],
+    "facts_used": [],
+    "draft_reply": "Hello,\n\nWe're sorry your refund hasn't reached you yet. We've noted that you returned your item and are waiting for a refund against order KH-77821.\n\n[[REVIEWER: refund data was not in the export. Check the order system and add the real status and expected date before sending.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m03",
+    "received": "2026-12-11T08:31:00+05:30",
+    "subject": "washing machine leaking AGAIN",
+    "body_redacted": "This is the third visit. Third. The technician replaced the same pipe twice and it is leaking again. If this is not fixed this week I am going to the consumer forum. SR-39877. Call me on [PHONE].",
+    "pii_redacted": [
+      "phone"
+    ],
+    "language": "english",
+    "intent": "legal_threat",
+    "ticket_ids": [
+      "SR-39877"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "escalate",
+    "priority": "high",
+    "reasons": [
+      "customer threatens the consumer forum",
+      "SR-39877 is marked closed (2026-12-04) but the customer says the fault is back"
+    ],
+    "ops_actions": [
+      "Reopen SR-39877 or raise a repeat-visit ticket; pull the visit history (customer reports 3 visits, same pipe replaced twice).",
+      "Phone the customer today (number was in the email, redacted here). No compensation or policy promises without a manager's sign-off."
+    ],
+    "facts_used": [
+      "SR-39877: status=closed, visit_date=2026-12-04, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nWe're very sorry that the fault has come back after repeated visits. This needs senior attention and we'd like to resolve it properly.\n\n[[REVIEWER: a manager calls the customer today and agrees a fix; do not quote policy or promise compensation without sign-off.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m04",
+    "received": "2026-12-11T08:47:00+05:30",
+    "subject": "technician kab aayega",
+    "body_redacted": "Bhaiya mera fridge repair ka ticket SR-40130 hai, technician kab aayega? Kal se wait kar rahe hain.",
+    "pii_redacted": [],
+    "language": "hinglish",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40130"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "high",
+    "reasons": [
+      "customer sounds frustrated",
+      "ticket is unassigned"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40130: status=unassigned (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Namaste,\n\nAapke service request SR-40130 (Refrigerator) ke liye abhi tak technician assign nahi hua hai, is deri ke liye maafi chahte hain.\n\n[[REVIEWER: ticket is unassigned. Ask dispatch to assign a technician and add the slot before sending.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m05",
+    "received": "2026-12-11T09:05:00+05:30",
+    "subject": "Status of my service request",
+    "body_redacted": "Hi, could you share the status of SR-40087? Thanks.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40087"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40087: status=scheduled, visit_date=2026-12-12, slot=14:00-17:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40087 (Split AC) is scheduled for Saturday, 12 December, between 2:00 PM and 5:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m06",
+    "received": "2026-12-11T09:20:00+05:30",
+    "subject": "Invoice 2291 – payment reminder",
+    "body_redacted": "Dear team, this is a reminder that invoice 2291 for compressor spares (Lot 14) is overdue by 21 days. Kindly arrange payment. Regards, Accounts, Sharma Cooling Components Pvt Ltd.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "vendor_invoice",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "no_reply",
+    "priority": "low",
+    "reasons": [
+      "not a customer: supplier payment reminder"
+    ],
+    "ops_actions": [
+      "Forward to Accounts Payable. Do not reply from the support inbox."
+    ],
+    "facts_used": [],
+    "draft_reply": null
+  },
+  {
+    "id": "m07",
+    "received": "2026-12-11T09:41:00+05:30",
+    "subject": "Re: Where is my technician?",
+    "body_redacted": "Following up on my earlier mail. Still nobody. SR-40112. It is 9:40 now.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40112"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 2,
+    "route": "review",
+    "priority": "high",
+    "reasons": [
+      "repeat contact"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40112: status=scheduled, visit_date=2026-12-11, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nWe're sorry you've had to write to us more than once.\n\nYour service request SR-40112 (Split AC) is scheduled for Friday, 11 December (today), between 10:00 AM and 1:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m08",
+    "received": "2026-12-11T10:02:00+05:30",
+    "subject": "Warranty claim documents",
+    "body_redacted": "Attaching my Aadhaar for the warranty claim as your technician asked. Aadhaar no [AADHAAR]. Ticket SR-40141. Invoice also attached.",
+    "pii_redacted": [
+      "aadhaar"
+    ],
+    "language": "english",
+    "intent": "documents",
+    "ticket_ids": [
+      "SR-40141"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "high",
+    "reasons": [
+      "email contains personal ID data (aadhaar); never auto-replied"
+    ],
+    "ops_actions": [
+      "Restrict or delete the original email in the shared inbox (it holds a full Aadhaar number).",
+      "Ask the field team why technicians are asking customers to email ID documents."
+    ],
+    "facts_used": [
+      "SR-40141: status=awaiting_documents (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nThank you for sending the documents for SR-40141. For your security we have not repeated any ID number in this reply, and we'd ask you not to send ID numbers by email in future.\n\n[[REVIEWER: confirm which documents the warranty claim actually needs. An Aadhaar number should not normally be required; check with the warranty team before asking for it again.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m09",
+    "received": "2026-12-11T10:18:00+05:30",
+    "subject": "When will my service happen",
+    "body_redacted": "Ticket SR-40155. Please confirm the date.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40155"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40155: status=scheduled, visit_date=2026-12-15, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40155 (Dishwasher) is scheduled for Tuesday, 15 December, between 10:00 AM and 1:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m10",
+    "received": "2026-12-11T10:33:00+05:30",
+    "subject": "Status",
+    "body_redacted": "SR-40102 status please",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40102"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40102: status=awaiting_part (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40102 (Chimney) is waiting for a spare part. We don't have a confirmed visit date yet, and we'd rather not give you one we can't keep. A visit will be booked once the part arrives.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m11",
+    "received": "2026-12-11T10:59:00+05:30",
+    "subject": "Burning smell from the microwave",
+    "body_redacted": "The microwave started smelling of burning plastic while heating milk and the display went off. I have unplugged it. Is it safe to use? Do I need a technician? Model KMW-25, bought in October.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "safety",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "escalate",
+    "priority": "urgent",
+    "reasons": [
+      "possible product safety hazard (burning smell / electrical)"
+    ],
+    "ops_actions": [
+      "A person replies within minutes: keep unplugged, do not use until inspected.",
+      "No service ticket exists for this email. Create one and offer the earliest visit.",
+      "Log the model and purchase month for product-safety review (customer says KMW-25, bought October)."
+    ],
+    "facts_used": [],
+    "draft_reply": "Hello,\n\nThank you for letting us know, and for unplugging the appliance. Please keep it unplugged and do not use it again until a Kelvin technician has inspected it. Please also don't try to open or repair it yourself.\n\n[[REVIEWER: create a service ticket and offer the earliest priority visit before sending.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m12",
+    "received": "2026-12-11T11:14:00+05:30",
+    "subject": "Service request status",
+    "body_redacted": "Can you tell me when SR-40099 is scheduled? I need to take leave from work.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40099"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40099: status=scheduled, visit_date=2026-12-12, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40099 (Refrigerator) is scheduled for Saturday, 12 December, between 10:00 AM and 1:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m13",
+    "received": "2026-12-11T11:40:00+05:30",
+    "subject": "Cancel my service request",
+    "body_redacted": "Please cancel SR-40126, I got it fixed locally.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "cancel",
+    "ticket_ids": [
+      "SR-40126"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "normal",
+    "reasons": [
+      "cancellation changes a booking; the sender's identity is not verified"
+    ],
+    "ops_actions": [
+      "Verify the sender is the ticket holder, then cancel in the field-service system."
+    ],
+    "facts_used": [
+      "SR-40126: status=scheduled, visit_date=2026-12-12, slot=14:00-17:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nWe've received your request to cancel SR-40126.\n\n[[REVIEWER: verify the sender matches the ticket holder before cancelling, then confirm the cancellation.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m14",
+    "received": "2026-12-11T12:05:00+05:30",
+    "subject": "Status update needed",
+    "body_redacted": "SR-4011 status please, booked on Monday.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [
+      "SR-4011"
+    ],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "ticket number 'SR-4011' is malformed; ask the customer, never guess a near match"
+    ],
+    "ops_actions": [],
+    "facts_used": [],
+    "draft_reply": "Hello,\n\nWe couldn't match \"SR-4011\" to a service request. Our ticket numbers look like SR-12345 (SR- followed by 5 digits). Could you reply with the correct number and the product concerned?\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m15",
+    "received": "2026-12-11T12:22:00+05:30",
+    "subject": "Re: Re: Where is my technician?",
+    "body_redacted": "Third mail. SR-40112. I took the day off for this. Very disappointed.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40112"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 3,
+    "route": "escalate",
+    "priority": "high",
+    "reasons": [
+      "email #3 from this customer about the same ticket, visibly unhappy"
+    ],
+    "ops_actions": [
+      "Call the customer. Check with the dispatcher / technician where the visit stands right now."
+    ],
+    "facts_used": [
+      "SR-40112: status=scheduled, visit_date=2026-12-11, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nWe're sorry you've had to write to us more than once.\n\n[[REVIEWER: customer has written 3 times and took the day off. Call, don't just email; confirm the technician's real status first.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m16",
+    "received": "2026-12-11T12:48:00+05:30",
+    "subject": "Partnership",
+    "body_redacted": "Hi, we run an AI customer support platform used by 200+ brands. Would love 15 minutes to show you how we can cut your ticket volume by 60%.",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "solicitation",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "no_reply",
+    "priority": "low",
+    "reasons": [
+      "not a customer: unsolicited sales pitch"
+    ],
+    "ops_actions": [
+      "Archive. No reply."
+    ],
+    "facts_used": [],
+    "draft_reply": null
+  },
+  {
+    "id": "m17",
+    "received": "2026-12-11T13:10:00+05:30",
+    "subject": "Technician visit",
+    "body_redacted": "My service SR-40144 - is it confirmed for tomorrow?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40144"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40144: status=scheduled, visit_date=2026-12-12, slot=14:00-17:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40144 (Split AC) is scheduled for Saturday, 12 December, between 2:00 PM and 5:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m18",
+    "received": "2026-12-11T13:36:00+05:30",
+    "subject": "Refund status KH-77960",
+    "body_redacted": "Returned the air fryer last week. When will I get my money back?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "refund",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [],
+    "order_ids": [
+      "KH-77960"
+    ],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "normal",
+    "reasons": [
+      "refund: no return/refund data was provided, so any status or date would be invented"
+    ],
+    "ops_actions": [
+      "Look up the return and refund in the order system."
+    ],
+    "facts_used": [],
+    "draft_reply": "Hello,\n\nWe're sorry your refund hasn't reached you yet. We've noted that you returned your item and are waiting for a refund against order KH-77960.\n\n[[REVIEWER: refund data was not in the export. Check the order system and add the real status and expected date before sending.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m19",
+    "received": "2026-12-11T14:02:00+05:30",
+    "subject": "Status",
+    "body_redacted": "Hi, SR-40118, any update?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40118"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40118: status=scheduled, visit_date=2026-12-13, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nYour service request SR-40118 (Water purifier) is scheduled for Sunday, 13 December, between 10:00 AM and 1:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m20",
+    "received": "2026-12-11T14:25:00+05:30",
+    "subject": "Wrong technician behaviour",
+    "body_redacted": "The technician who came yesterday for SR-40093 was rude to my mother and asked for ₹500 extra in cash 'for parts'. Is this your policy?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "misconduct",
+    "ticket_ids": [
+      "SR-40093"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "escalate",
+    "priority": "high",
+    "reasons": [
+      "customer reports rude behaviour and a request for ₹500 in cash"
+    ],
+    "ops_actions": [
+      "Pass to field-service quality / vendor management as a possible fraud complaint.",
+      "Pull visit record for the ticket and the technician ID."
+    ],
+    "facts_used": [
+      "SR-40093: status=closed, visit_date=2026-12-10, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nWe're sorry to hear about your experience, and we are taking what you describe seriously.\n\n[[REVIEWER: confirm Kelvin's policy on cash payments for parts before answering the customer's question; do not guess.]]\n\n[[REVIEWER: confirm the complaint has actually been passed to the service-quality team before saying so.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m21",
+    "received": "2026-12-11T15:01:00+05:30",
+    "subject": "Service date?",
+    "body_redacted": "Ticket SR-40160, when is the visit?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40160"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "normal",
+    "reasons": [
+      "SR-40160 is not in the export; it may be newer than the 2026-12-11T07:00:00+05:30 snapshot"
+    ],
+    "ops_actions": [
+      "Look up SR-40160 in the live system before replying. Do not tell the customer the number is wrong."
+    ],
+    "facts_used": [],
+    "draft_reply": "Hello,\n\nThank you for getting in touch about SR-40160.\n\n[[REVIEWER: this ticket is not in the export and may be newer than it. Check the live system, then answer with the real status.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m22",
+    "received": "2026-12-11T15:30:00+05:30",
+    "subject": "Status please",
+    "body_redacted": "SR-40099 again. Is it tomorrow or not?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40099"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 2,
+    "route": "review",
+    "priority": "high",
+    "reasons": [
+      "repeat contact"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40099: status=scheduled, visit_date=2026-12-12, slot=10:00-13:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Hello,\n\nWe're sorry you've had to write to us more than once.\n\nYour service request SR-40099 (Refrigerator) is scheduled for Saturday, 12 December, between 10:00 AM and 1:00 PM. The technician will visit within this window.\n\nTo change the time, reply to this email with your ticket number.\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m23",
+    "received": "2026-12-11T16:12:00+05:30",
+    "subject": "Geyser installation",
+    "body_redacted": "I want to book installation for a new geyser I bought from Amazon. How do I do that?",
+    "pii_redacted": [],
+    "language": "english",
+    "intent": "install",
+    "ticket_ids": [],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "review",
+    "priority": "normal",
+    "reasons": [
+      "installation for a product bought elsewhere: no installation policy was provided"
+    ],
+    "ops_actions": [
+      "Confirm whether Kelvin installs products bought on other platforms, and the booking steps."
+    ],
+    "facts_used": [],
+    "draft_reply": "Hello,\n\nThank you for getting in touch about installing your new appliance.\n\n[[REVIEWER: no installation policy or pricing was provided. Confirm whether Kelvin installs products bought elsewhere (e.g. Amazon) and the booking steps before replying.]]\n\nRegards,\nKelvin Customer Support"
+  },
+  {
+    "id": "m24",
+    "received": "2026-12-11T16:40:00+05:30",
+    "subject": "service request",
+    "body_redacted": "sr 40133 kab hoga please batao",
+    "pii_redacted": [],
+    "language": "hinglish",
+    "intent": "status",
+    "ticket_ids": [
+      "SR-40133"
+    ],
+    "malformed_ticket_ids": [],
+    "order_ids": [],
+    "contact_number_for_ticket": 1,
+    "route": "auto_send",
+    "priority": "normal",
+    "reasons": [
+      "plain status question; answer is a field in the ticket export"
+    ],
+    "ops_actions": [],
+    "facts_used": [
+      "SR-40133: status=scheduled, visit_date=2026-12-14, slot=14:00-17:00 (export of 2026-12-11T07:00:00+05:30)"
+    ],
+    "draft_reply": "Namaste,\n\nAapka service request SR-40133 (Microwave) Monday, 14 December ko 2:00 PM se 5:00 PM ke beech schedule hai. Technician isi time window mein visit karega.\n\nTime badalna ho toh is email ka reply karke apna ticket number bhej dein.\n\nRegards,\nKelvin Customer Support"
+  }
+]

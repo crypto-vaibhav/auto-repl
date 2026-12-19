@@ -1,0 +1,323 @@
+<title>Kelvin inbox triage</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive demo of an email triage tool for a home-appliance support inbox. Click through 24 sample emails or type your own to see whether each would be auto-answered, drafted for review, escalated to a person or left without a reply, with the reasons and the draft reply. Customer-support inbox automation, auto-reply routing, ticket lookup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a triage console. Counters on top act as filters, inbox list left, decision and draft right, try-your-own below. */
+:root {
+  --bg: #f4f6f7; --surface: #ffffff; --ink: #162026; --muted: #55646d; --line: #d9e0e4;
+  --accent: #2456c9; --accent-soft: #e6edfb;
+  --auto: #17784a; --auto-bg: #e3f4ea;
+  --review: #9a5a00; --review-bg: #fbefd9;
+  --escalate: #b8322a; --escalate-bg: #fbe5e3;
+  --none: #5d6a73; --none-bg: #e9edf0;
+  --mark-bg: #fff0c2; --mark-ink: #5a3d00; --pii-bg: #e4dafb; --pii-ink: #3d2a85;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1316; --surface: #161d21; --ink: #e5eaed; --muted: #93a1a9; --line: #29343b;
+    --accent: #7ea3ff; --accent-soft: #1a2640;
+    --auto: #55c98f; --auto-bg: #14301f;
+    --review: #e6a94a; --review-bg: #33260f;
+    --escalate: #ff8076; --escalate-bg: #3a1a18;
+    --none: #98a5ad; --none-bg: #222b31;
+    --mark-bg: #4a3a0a; --mark-ink: #ffe08a; --pii-bg: #2f2552; --pii-ink: #cdbfff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1316; --surface: #161d21; --ink: #e5eaed; --muted: #93a1a9; --line: #29343b;
+  --accent: #7ea3ff; --accent-soft: #1a2640;
+  --auto: #55c98f; --auto-bg: #14301f;
+  --review: #e6a94a; --review-bg: #33260f;
+  --escalate: #ff8076; --escalate-bg: #3a1a18;
+  --none: #98a5ad; --none-bg: #222b31;
+  --mark-bg: #4a3a0a; --mark-ink: #ffe08a; --pii-bg: #2f2552; --pii-ink: #cdbfff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; }
+h3 { font-size: 0.78rem; font-family: var(--font-ui); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-size: 0.86em; }
+.lede { color: var(--muted); max-width: 68ch; margin-top: 6px; }
+.privacy { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+.counters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.counter {
+  appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.counter .n { font-family: var(--font-head); font-size: 1.6rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.counter .l { font-size: 0.8rem; color: var(--muted); }
+.counter[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.counter.r-auto_send .n { color: var(--auto); } .counter.r-review .n { color: var(--review); }
+.counter.r-escalate .n { color: var(--escalate); } .counter.r-no_reply .n { color: var(--none); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.main { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.panel-head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel-head .sub { font-size: 0.8rem; color: var(--muted); }
+
+.list { max-height: 640px; overflow-y: auto; display: flex; flex-direction: column; }
+.item {
+  appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%;
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 10px 14px;
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; min-width: 0;
+}
+.item:last-child { border-bottom: 0; }
+.item:hover { background: var(--bg); }
+.item[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.item .subj { font-weight: 500; overflow-wrap: anywhere; }
+.item .meta { grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: start; }
+.pill.r-auto_send { background: var(--auto-bg); color: var(--auto); }
+.pill.r-review { background: var(--review-bg); color: var(--review); }
+.pill.r-escalate { background: var(--escalate-bg); color: var(--escalate); }
+.pill.r-no_reply { background: var(--none-bg); color: var(--none); }
+.prio { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.prio.urgent { color: var(--escalate); border-color: var(--escalate); }
+.prio.high { color: var(--review); border-color: var(--review); }
+
+.detail { display: flex; flex-direction: column; }
+.d-top { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.d-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.d-title h2 { font-size: 1.2rem; overflow-wrap: anywhere; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.route-say { font-size: 0.88rem; color: var(--muted); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 0.76rem; padding: 2px 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.chip b { color: var(--ink); font-weight: 500; }
+.sec { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.sec:last-child { border-bottom: 0; }
+.quote { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--line); padding-left: 12px; }
+.pii { background: var(--pii-bg); color: var(--pii-ink); border-radius: 3px; padding: 0 4px; font-family: var(--font-mono); font-size: 0.85em; }
+.mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 1px 4px; display: inline; font-weight: 500; }
+ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.draft { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.draft-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.btn {
+  appearance: none; font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #0e1316; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0e1316; } }
+.none-note { color: var(--muted); font-style: italic; }
+
+.try { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.try-grid { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+input[type="text"], input[type="datetime-local"], textarea {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; width: 100%; min-width: 0;
+}
+textarea { min-height: 84px; resize: vertical; }
+.examples { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.examples span { font-size: 0.8rem; color: var(--muted); }
+.ex { appearance: none; font: inherit; font-size: 0.8rem; cursor: pointer; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 999px; padding: 3px 10px; }
+.hint { font-size: 0.8rem; color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+tr.hit td { background: var(--accent-soft); }
+details > summary { cursor: pointer; padding: 12px 16px; font-family: var(--font-head); font-weight: 600; }
+.how { padding: 0 16px 14px; }
+
+@media (max-width: 860px) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .list { max-height: 360px; }
+  .counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .try-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Kelvin inbox triage</h1>
+    <p class="lede">For each customer email, decide whether a reply can go out on its own, needs a person to approve a draft, needs a person to act, or should not get a reply. Click through the 24 sample emails from 11 December, or type your own.</p>
+    <p class="privacy">Runs entirely in this page. Nothing you type is sent anywhere. Same rules as <span class="mono">triage.py</span>, checked against it on all 24 emails.</p>
+  </header>
+
+  <section class="counters" id="counters" aria-label="Filter by route"></section>
+
+  <div class="main">
+    <section class="panel" aria-label="Inbox">
+      <div class="panel-head"><h2>Inbox</h2><span class="sub" id="list-sub"></span></div>
+      <div class="list" id="list"></div>
+    </section>
+    <section class="panel detail" id="detail" aria-live="polite"></section>
+  </div>
+
+  <section class="panel" aria-label="Try your own email">
+    <div class="panel-head"><h2>Try your own email</h2><span class="sub">Judged alone, so repeat-contact counting is off</span></div>
+    <form class="try" id="try-form">
+      <div class="examples" id="examples"><span>Examples:</span></div>
+      <div class="try-grid">
+        <div class="field"><label for="t-subject">Subject</label><input type="text" id="t-subject" value="Where is my technician?"></div>
+        <div class="field"><label for="t-received">Received (IST)</label><input type="datetime-local" id="t-received" value="2026-12-11T09:00"></div>
+      </div>
+      <div class="field"><label for="t-body">Message</label><textarea id="t-body">SR-40087 status please.</textarea></div>
+      <div><button class="btn primary" type="submit">Triage this email</button></div>
+      <p class="hint">Ticket facts come from the 7:00 AM export on 11 December below. Try a ticket number that is not in it, or change the received time to after a visit window has started.</p>
+    </form>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Ticket export the replies are built from</summary>
+      <div class="tbl-wrap"><table id="tickets"></table></div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>How it decides</summary>
+      <div class="how"><ul class="plain">
+        <li>Personal data (Aadhaar, phone, email, card) is replaced with tokens first. Nothing later sees the raw values.</li>
+        <li>Ticket numbers match exactly. <span class="mono">SR-4011</span> is never guessed to be <span class="mono">SR-40112</span>, and a ticket missing from the export goes to a person, not to the customer as "wrong".</li>
+        <li>Safety, legal threats and misconduct are checked before anything else and are never auto-replied.</li>
+        <li>Auto-send is only for a plain status question whose answer is a field in the ticket export. A second email on the same ticket goes to a person; a third escalates.</li>
+        <li>Anything unrecognised goes to review. A final gate downgrades any auto-send draft that still has a reviewer placeholder or personal data.</li>
+      </ul></div>
+    </details>
+  </section>
+</div>
+
+<script>
+/*__TRIAGE_JS__*/
+</script>
+<script>
+const DATA = /*__DATA_JSON__*/;
+const LABEL = { auto_send: "Auto-send", review: "Review", escalate: "Escalate", no_reply: "No reply" };
+const SAY = {
+  auto_send: "Goes out without a person. Built only from the ticket record.",
+  review: "A person approves or edits the draft before it goes out.",
+  escalate: "A person must act now. No automatic reply.",
+  no_reply: "Not a customer. Route elsewhere, do not reply.",
+};
+const EXAMPLES = [
+  ["Sparks from socket", "Fridge", "SR-40087 status please. Sparks came out of the socket.", "2026-12-11T09:00"],
+  ["No ticket number", "Where is my technician?", "Nobody has come today. When will he come?", "2026-12-11T09:00"],
+  ["Ticket not in export", "Status", "SR-40111 when is my visit?", "2026-12-11T09:00"],
+  ["Aadhaar in email", "Documents", "Attaching my Aadhaar 1234 5678 9012 for SR-40141.", "2026-12-11T09:00"],
+  ["Hinglish", "service", "sr 40118 kab hoga bhaiya batao", "2026-12-11T09:00"],
+  ["Visit already started", "Technician", "SR-40112 where is he?", "2026-12-11T11:30"],
+];
+
+const results = triageAll(DATA.inbox, DATA.tickets, DATA.exported_at);
+const byId = Object.fromEntries(results.map((r) => [r.id, r]));
+let filter = "all", selected = "m11", custom = null;
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+}
+function highlight(text, re, cls) {
+  return text.split(re).map((part, i) => (i % 2 ? el("span", { class: cls }, part) : part));
+}
+function pillFor(r) { return el("span", { class: "pill r-" + r.route }, LABEL[r.route]); }
+function prioFor(r) { return el("span", { class: "prio " + r.priority }, r.priority); }
+
+function renderCounters() {
+  const box = document.getElementById("counters"); box.textContent = "";
+  const defs = [["all", "All emails", results.length], ...["escalate", "review", "auto_send", "no_reply"].map((k) => [k, LABEL[k], results.filter((r) => r.route === k).length])];
+  for (const [key, label, n] of defs) {
+    box.append(el("button", { class: "counter r-" + key, type: "button", "aria-pressed": String(filter === key), onclick: () => { filter = key; renderCounters(); renderList(); } },
+      el("span", { class: "n" }, String(n)), el("span", { class: "l" }, label)));
+  }
+}
+function renderList() {
+  const list = document.getElementById("list"); list.textContent = "";
+  const shown = results.filter((r) => filter === "all" || r.route === filter);
+  document.getElementById("list-sub").textContent = `${shown.length} of ${results.length}, 11 Dec`;
+  for (const r of shown) {
+    const tk = r.ticket_ids[0] || r.malformed_ticket_ids[0] || r.order_ids[0] || "";
+    list.append(el("button", { class: "item", type: "button", "aria-current": String(!custom && r.id === selected),
+      onclick: () => { custom = null; selected = r.id; renderList(); renderDetail(); if (matchMedia("(max-width: 860px)").matches) document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
+      el("span", { class: "subj" }, r.subject), pillFor(r),
+      el("span", { class: "meta" }, el("span", { class: "mono" }, r.id), r.received.slice(11, 16), tk ? el("span", { class: "mono" }, tk) : null, r.priority !== "normal" ? prioFor(r) : null)));
+  }
+}
+function copyText(text, btn) {
+  const done = () => { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy draft"), 1500); };
+  const fallback = () => { const ta = el("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.append(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "Select and copy manually"; } ta.remove(); };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+}
+function renderDetail() {
+  const r = custom || byId[selected]; const d = document.getElementById("detail"); d.textContent = "";
+  const chips = [["Language", r.language], ["Intent", r.intent.replace("_", " ")], ["Email #", r.contact_number_for_ticket + " on this ticket"]];
+  if (r.ticket_ids.length) chips.push(["Ticket", r.ticket_ids.join(", ")]);
+  if (r.malformed_ticket_ids.length) chips.push(["Malformed", r.malformed_ticket_ids.join(", ")]);
+  if (r.order_ids.length) chips.push(["Order", r.order_ids.join(", ")]);
+  if (r.pii_redacted.length) chips.push(["Redacted", r.pii_redacted.join(", ")]);
+
+  d.append(el("div", { class: "d-top" },
+    el("div", { class: "d-title" }, el("h2", {}, (custom ? "Your email: " : "") + r.subject), el("div", { class: "badges" }, pillFor(r), prioFor(r))),
+    el("p", { class: "route-say" }, SAY[r.route]),
+    el("div", { class: "chips" }, chips.map(([k, v]) => el("span", { class: "chip" }, k + " ", el("b", {}, v))))));
+
+  d.append(el("div", { class: "sec" }, el("h3", {}, "Customer wrote (personal data removed)"),
+    el("div", { class: "quote" }, highlight(r.body_redacted, /(\[(?:AADHAAR|PHONE|EMAIL|CARD)\])/g, "pii"))));
+
+  d.append(el("div", { class: "sec" }, el("h3", {}, "Why this route"),
+    r.reasons.length ? el("ul", { class: "plain" }, r.reasons.map((x) => el("li", {}, x))) : el("p", { class: "none-note" }, "No special rule fired.")));
+
+  if (r.ops_actions.length) d.append(el("div", { class: "sec" }, el("h3", {}, "What a person does"), el("ul", { class: "plain" }, r.ops_actions.map((x) => el("li", {}, x)))));
+  if (r.facts_used.length) d.append(el("div", { class: "sec" }, el("h3", {}, "Facts used"), el("ul", { class: "plain mono" }, r.facts_used.map((x) => el("li", {}, x)))));
+
+  if (r.draft_reply) {
+    const btn = el("button", { class: "btn", type: "button" }, "Copy draft");
+    btn.addEventListener("click", () => copyText(r.draft_reply, btn));
+    d.append(el("div", { class: "sec" }, el("div", { class: "draft-head" }, el("h3", {}, r.route === "auto_send" ? "Reply that would be sent" : "Draft reply"), btn),
+      el("div", { class: "draft" }, highlight(r.draft_reply, /(\[\[REVIEWER:[\s\S]*?\]\])/g, "mark"))));
+  } else {
+    d.append(el("div", { class: "sec" }, el("h3", {}, "Reply"), el("p", { class: "none-note" }, "None. This email gets no reply.")));
+  }
+  for (const tr of document.querySelectorAll("#tickets tr[data-t]")) tr.classList.toggle("hit", r.ticket_ids.includes(tr.dataset.t));
+}
+function renderTickets() {
+  const t = document.getElementById("tickets");
+  t.append(el("thead", {}, el("tr", {}, ["Ticket", "Product", "Status", "Visit date", "Slot"].map((h) => el("th", {}, h)))));
+  t.append(el("tbody", {}, DATA.tickets.map((x) => el("tr", { "data-t": x.ticket }, el("td", { class: "mono" }, x.ticket), el("td", {}, x.product), el("td", {}, x.status), el("td", {}, x.visit_date || "none"), el("td", {}, x.slot || "none")))));
+}
+function runCustom() {
+  const subject = document.getElementById("t-subject").value.trim() || "(no subject)";
+  const body = document.getElementById("t-body").value;
+  const rcv = (document.getElementById("t-received").value || "2026-12-11T09:00").slice(0, 16) + ":00+05:30";
+  custom = triageAll([{ id: "you", received: rcv, subject, body }], DATA.tickets, DATA.exported_at)[0];
+  renderList(); renderDetail();
+  document.getElementById("detail").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+document.getElementById("try-form").addEventListener("submit", (e) => { e.preventDefault(); runCustom(); });
+const exBox = document.getElementById("examples");
+for (const [label, s, b, t] of EXAMPLES) {
+  exBox.append(el("button", { class: "ex", type: "button", onclick: () => {
+    document.getElementById("t-subject").value = s; document.getElementById("t-body").value = b; document.getElementById("t-received").value = t; runCustom(); } }, label));
+}
+renderCounters(); renderList(); renderTickets(); renderDetail();
+</script>
